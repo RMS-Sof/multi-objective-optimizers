@@ -1,0 +1,1369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Multi-Objective Optimization Techniques</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0c0f14;
+    --surface: #131720;
+    --surface2: #1a2030;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.13);
+    --teal: #2dd4bf;
+    --teal-dim: rgba(45,212,191,0.12);
+    --teal-glow: rgba(45,212,191,0.25);
+    --amber: #fbbf24;
+    --amber-dim: rgba(251,191,36,0.1);
+    --coral: #fb7185;
+    --coral-dim: rgba(251,113,133,0.1);
+    --blue: #60a5fa;
+    --blue-dim: rgba(96,165,250,0.1);
+    --green: #4ade80;
+    --green-dim: rgba(74,222,128,0.1);
+    --text: #e2e8f0;
+    --text-dim: #94a3b8;
+    --text-faint: #475569;
+    --mono: 'JetBrains Mono', monospace;
+    --head: 'Syne', sans-serif;
+    --body: 'DM Sans', sans-serif;
+  }
+
+  html, body {
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--body);
+    font-size: 15px;
+    line-height: 1.6;
+    overflow: hidden;
+  }
+
+  /* ─── Layout ─── */
+  .deck {
+    width: 100vw;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+  }
+
+  /* ─── Top bar ─── */
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 2rem;
+    height: 52px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+    flex-shrink: 0;
+    z-index: 10;
+  }
+  .topbar-brand {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--teal);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+  .topbar-counter {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--text-faint);
+  }
+  .topbar-counter span { color: var(--text-dim); }
+
+  /* ─── Progress bar ─── */
+  .progress-track {
+    height: 2px;
+    background: var(--border);
+    flex-shrink: 0;
+    position: relative;
+  }
+  .progress-fill {
+    height: 100%;
+    background: var(--teal);
+    transition: width 0.4s cubic-bezier(.22,1,.36,1);
+  }
+
+  /* ─── Slide container ─── */
+  .slide-wrapper {
+    flex: 1;
+    position: relative;
+    overflow: hidden;
+  }
+  .slide {
+    position: absolute;
+    inset: 0;
+    display: none;
+    overflow-y: auto;
+    padding: 2rem 2.5rem 5rem;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border2) transparent;
+  }
+  .slide.active { display: block; }
+
+  /* ─── Slide header ─── */
+  .slide-header {
+    display: flex;
+    align-items: flex-start;
+    gap: 1.25rem;
+    margin-bottom: 1.75rem;
+    padding-bottom: 1.25rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .slide-num {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text-faint);
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    padding: 4px 10px;
+    border-radius: 4px;
+    white-space: nowrap;
+    margin-top: 6px;
+  }
+  .slide-title-block { flex: 1; }
+  .slide-category {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    color: var(--teal);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+  .slide-title {
+    font-family: var(--head);
+    font-size: 28px;
+    font-weight: 700;
+    line-height: 1.15;
+    color: #f1f5f9;
+    letter-spacing: -0.02em;
+  }
+  .slide-subtitle {
+    font-size: 13.5px;
+    color: var(--text-dim);
+    margin-top: 5px;
+  }
+  .complexity-badge {
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 4px 10px;
+    border-radius: 4px;
+    white-space: nowrap;
+    margin-top: 6px;
+  }
+  .badge-low { background: var(--green-dim); color: var(--green); border: 1px solid rgba(74,222,128,0.2); }
+  .badge-med { background: var(--amber-dim); color: var(--amber); border: 1px solid rgba(251,191,36,0.2); }
+  .badge-high { background: var(--coral-dim); color: var(--coral); border: 1px solid rgba(251,113,133,0.2); }
+
+  /* ─── Content grid ─── */
+  .content-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin-bottom: 1rem;
+  }
+  .content-grid.thirds {
+    grid-template-columns: 1fr 1fr 1fr;
+  }
+  .content-grid.wide-left {
+    grid-template-columns: 3fr 2fr;
+  }
+
+  /* ─── Cards ─── */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1.1rem 1.25rem;
+  }
+  .card-title {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--text-faint);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 0.7rem;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .card-title::before {
+    content: '';
+    display: inline-block;
+    width: 6px; height: 6px;
+    border-radius: 50%;
+  }
+  .card-title.teal::before { background: var(--teal); }
+  .card-title.amber::before { background: var(--amber); }
+  .card-title.coral::before { background: var(--coral); }
+  .card-title.blue::before { background: var(--blue); }
+  .card-title.green::before { background: var(--green); }
+
+  /* ─── Algorithm box ─── */
+  .algo-box {
+    background: #090c10;
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--teal);
+    border-radius: 0 8px 8px 0;
+    padding: 1rem 1.25rem;
+    font-family: var(--mono);
+    font-size: 12.5px;
+    line-height: 1.8;
+    color: #a0aec0;
+    margin-bottom: 1rem;
+  }
+  .algo-box .kw { color: var(--teal); }
+  .algo-box .comment { color: #3a4a5a; font-style: italic; }
+  .algo-box .num { color: var(--amber); }
+  .algo-box .var { color: #c4b5fd; }
+
+  /* ─── Steps list ─── */
+  .step-list { list-style: none; }
+  .step-list li {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 0.55rem;
+    font-size: 13.5px;
+    color: var(--text-dim);
+    align-items: flex-start;
+  }
+  .step-num {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--teal);
+    background: var(--teal-dim);
+    border: 1px solid var(--teal-glow);
+    min-width: 22px;
+    height: 22px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 4px;
+    margin-top: 1px;
+    flex-shrink: 0;
+  }
+
+  /* ─── Pro / Con lists ─── */
+  .pro-con-list { list-style: none; }
+  .pro-con-list li {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin-bottom: 0.4rem;
+    font-size: 13px;
+    line-height: 1.5;
+  }
+  .pro-con-list li .icon {
+    font-size: 13px;
+    margin-top: 2px;
+    flex-shrink: 0;
+  }
+  .pro-list li { color: #86efac; }
+  .pro-list li .icon { color: var(--green); }
+  .con-list li { color: #fca5a5; }
+  .con-list li .icon { color: var(--coral); }
+
+  /* ─── Use case chips ─── */
+  .use-cases {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .uc-chip {
+    font-size: 12px;
+    padding: 4px 10px;
+    border-radius: 20px;
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    color: var(--text-dim);
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .uc-chip .dot {
+    width: 5px; height: 5px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .uc-chip.eng .dot { background: var(--blue); }
+  .uc-chip.sci .dot { background: var(--teal); }
+  .uc-chip.fin .dot { background: var(--amber); }
+  .uc-chip.ml .dot  { background: var(--coral); }
+  .uc-chip.ops .dot { background: #a78bfa; }
+
+  /* ─── Pareto SVG chart ─── */
+  .pareto-container {
+    background: #090c10;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.75rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* ─── Formula ─── */
+  .formula {
+    background: #090c10;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.9rem 1.1rem;
+    font-family: var(--mono);
+    font-size: 13px;
+    color: #c4b5fd;
+    text-align: center;
+    margin-bottom: 0.75rem;
+  }
+  .formula .eq { color: var(--teal); }
+  .formula .small { font-size: 11px; color: var(--text-faint); display: block; margin-top: 4px; }
+
+  /* ─── Rating bar ─── */
+  .rating-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 7px;
+  }
+  .rating-label {
+    font-size: 12px;
+    color: var(--text-dim);
+    width: 120px;
+    flex-shrink: 0;
+  }
+  .rating-bar {
+    flex: 1;
+    height: 6px;
+    background: var(--surface2);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  .rating-fill {
+    height: 100%;
+    border-radius: 3px;
+    transition: width 1s ease;
+  }
+  .rating-val {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text-faint);
+    width: 30px;
+    text-align: right;
+  }
+
+  /* ─── Full-width section ─── */
+  .full-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1.1rem 1.25rem;
+    margin-bottom: 1rem;
+  }
+
+  /* ─── Nav bar ─── */
+  .navbar {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 52px;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    z-index: 100;
+    padding: 0 1rem;
+  }
+  .nav-btn {
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    color: var(--text-dim);
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 6px 16px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.15s;
+    letter-spacing: 0.05em;
+  }
+  .nav-btn:hover { background: var(--teal-dim); border-color: var(--teal); color: var(--teal); }
+  .nav-btn:active { transform: scale(0.97); }
+  .nav-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+  .nav-dots {
+    display: flex;
+    gap: 5px;
+    align-items: center;
+    margin: 0 8px;
+  }
+  .nav-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--text-faint);
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .nav-dot.active {
+    background: var(--teal);
+    width: 18px;
+    border-radius: 3px;
+  }
+  .key-hint {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--text-faint);
+    margin-left: 8px;
+  }
+  .key-hint kbd {
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    border-radius: 3px;
+    padding: 1px 5px;
+    font-family: var(--mono);
+  }
+
+  /* ─── Divider ─── */
+  .divider {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 0.75rem 0;
+  }
+
+  /* ─── Mini tag ─── */
+  .tag {
+    font-family: var(--mono);
+    font-size: 10px;
+    padding: 2px 7px;
+    border-radius: 3px;
+    display: inline-block;
+    margin: 2px;
+  }
+  .tag-teal { background: var(--teal-dim); color: var(--teal); border: 1px solid rgba(45,212,191,0.2); }
+  .tag-amber { background: var(--amber-dim); color: var(--amber); border: 1px solid rgba(251,191,36,0.2); }
+
+  p { color: var(--text-dim); font-size: 13.5px; line-height: 1.65; }
+  strong { color: var(--text); font-weight: 500; }
+
+  /* ─── slide 0 cover ─── */
+  .cover-slide {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: calc(100vh - 106px);
+    text-align: center;
+  }
+  .cover-badge {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--teal);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    margin-bottom: 1.25rem;
+    padding: 6px 16px;
+    border: 1px solid var(--teal-glow);
+    background: var(--teal-dim);
+    border-radius: 20px;
+  }
+  .cover-title {
+    font-family: var(--head);
+    font-size: 52px;
+    font-weight: 800;
+    line-height: 1.05;
+    letter-spacing: -0.04em;
+    color: #f8fafc;
+    margin-bottom: 1rem;
+  }
+  .cover-title em {
+    font-style: normal;
+    color: var(--teal);
+  }
+  .cover-sub {
+    font-size: 15px;
+    color: var(--text-dim);
+    max-width: 520px;
+    line-height: 1.7;
+    margin-bottom: 2rem;
+  }
+  .cover-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
+    max-width: 600px;
+    width: 100%;
+  }
+  .cover-chip {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 6px;
+    font-family: var(--mono);
+    font-size: 9.5px;
+    color: var(--text-faint);
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .cover-chip:hover { border-color: var(--teal); color: var(--teal); background: var(--teal-dim); }
+
+  /* ─── scrollbar ─── */
+  .slide::-webkit-scrollbar { width: 4px; }
+  .slide::-webkit-scrollbar-track { background: transparent; }
+  .slide::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+</style>
+</head>
+<body>
+
+<div class="deck">
+  <!-- Top bar -->
+  <div class="topbar">
+    <div class="topbar-brand">MOO · Techniques Survey</div>
+    <div class="topbar-counter">Slide <span id="slideNum">1</span> of 11</div>
+  </div>
+  <div class="progress-track">
+    <div class="progress-fill" id="progressFill" style="width:9.09%"></div>
+  </div>
+
+  <!-- Slide container -->
+  <div class="slide-wrapper">
+
+    <!-- ══════════════════════════════════════════ SLIDE 0: COVER -->
+    <div class="slide active" id="slide-0">
+      <div class="cover-slide">
+        <div class="cover-badge">10 Techniques · Detailed Analysis</div>
+        <div class="cover-title">Multi-Objective<br><em>Optimization</em></div>
+        <p class="cover-sub">A comprehensive survey of classical and evolutionary techniques for simultaneously optimizing two or more conflicting objectives — from simple scalarization to state-of-the-art metaheuristics.</p>
+        <div class="cover-grid">
+          <div class="cover-chip" onclick="goTo(1)">01<br>Weighted<br>Sum</div>
+          <div class="cover-chip" onclick="goTo(2)">02<br>ε-Constraint</div>
+          <div class="cover-chip" onclick="goTo(3)">03<br>NSGA-II</div>
+          <div class="cover-chip" onclick="goTo(4)">04<br>MOEA/D</div>
+          <div class="cover-chip" onclick="goTo(5)">05<br>SPEA2</div>
+          <div class="cover-chip" onclick="goTo(6)">06<br>MOPSO</div>
+          <div class="cover-chip" onclick="goTo(7)">07<br>Pareto SA</div>
+          <div class="cover-chip" onclick="goTo(8)">08<br>MOBO</div>
+          <div class="cover-chip" onclick="goTo(9)">09<br>Lexicographic</div>
+          <div class="cover-chip" onclick="goTo(10)">10<br>Goal Prog.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════════ SLIDE 1: Weighted Sum -->
+    <div class="slide" id="slide-1">
+      <div class="slide-header">
+        <div class="slide-num">01 / 10</div>
+        <div class="slide-title-block">
+          <div class="slide-category">Scalarization · Classical</div>
+          <div class="slide-title">Weighted Sum Method</div>
+          <div class="slide-subtitle">Aggregates multiple objectives into a single scalar using user-defined weights</div>
+        </div>
+        <div class="complexity-badge badge-low">Complexity: Low</div>
+      </div>
+
+      <div class="full-card">
+        <div class="card-title teal">Core Idea</div>
+        <p>The Weighted Sum Method (WSM) converts the MOO problem into a single-objective problem by forming a linear combination of all objective functions. Each objective f<sub>i</sub>(x) is assigned a weight w<sub>i</sub> reflecting its relative importance. The composite scalar is then minimized using any standard single-objective solver.</p>
+      </div>
+
+      <div class="formula">
+        <span class="eq">minimize F(x) = Σᵢ wᵢ · fᵢ(x)</span>
+        <span class="small">subject to: wᵢ ≥ 0 for all i,  Σwᵢ = 1,  x ∈ Ω</span>
+      </div>
+
+      <div class="content-grid">
+        <div>
+          <div class="card">
+            <div class="card-title teal">How It Works</div>
+            <ol class="step-list">
+              <li><span class="step-num">1</span>Normalize each objective to a common scale (e.g., [0,1])</li>
+              <li><span class="step-num">2</span>Assign weight vector w = (w₁, w₂, …, wₙ) per preferences</li>
+              <li><span class="step-num">3</span>Form scalar composite function F(x)</li>
+              <li><span class="step-num">4</span>Solve with any gradient-based or heuristic optimizer</li>
+              <li><span class="step-num">5</span>Vary weights systematically to trace the Pareto front</li>
+            </ol>
+          </div>
+        </div>
+        <div>
+          <div class="card" style="margin-bottom:0.8rem">
+            <div class="card-title green">Pros</div>
+            <ul class="pro-con-list pro-list">
+              <li><span class="icon">✓</span>Extremely simple to implement and understand</li>
+              <li><span class="icon">✓</span>Compatible with any standard optimizer</li>
+              <li><span class="icon">✓</span>Low computational overhead per run</li>
+              <li><span class="icon">✓</span>Allows direct preference incorporation</li>
+            </ul>
+          </div>
+          <div class="card">
+            <div class="card-title coral">Cons</div>
+            <ul class="pro-con-list con-list">
+              <li><span class="icon">✗</span>Cannot find Pareto points in non-convex regions</li>
+              <li><span class="icon">✗</span>Uniform weight distribution ≠ uniform Pareto sampling</li>
+              <li><span class="icon">✗</span>Weight selection is subjective and non-intuitive</li>
+              <li><span class="icon">✗</span>Requires many runs to approximate the full front</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:0.8rem">
+        <div class="card-title blue">Use Case Suitability</div>
+        <div class="use-cases">
+          <div class="uc-chip eng"><div class="dot"></div>Structural design (cost vs. weight)</div>
+          <div class="uc-chip fin"><div class="dot"></div>Portfolio optimization (risk vs. return)</div>
+          <div class="uc-chip ops"><div class="dot"></div>Supply chain (cost vs. service level)</div>
+          <div class="uc-chip sci"><div class="dot"></div>Convex Pareto front problems</div>
+          <div class="uc-chip ml"><div class="dot"></div>Loss function balancing in ML</div>
+          <div class="uc-chip eng"><div class="dot"></div>Known preference scenarios</div>
+        </div>
+        <hr class="divider">
+        <p style="font-size:12.5px;"><strong>Best when:</strong> the Pareto front is convex, objective scales are similar, decision-maker preferences are known a priori, and a single optimal solution (not a set) is needed quickly.</p>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════════ SLIDE 2: ε-Constraint -->
+    <div class="slide" id="slide-2">
+      <div class="slide-header">
+        <div class="slide-num">02 / 10</div>
+        <div class="slide-title-block">
+          <div class="slide-category">Scalarization · Classical</div>
+          <div class="slide-title">ε-Constraint Method</div>
+          <div class="slide-subtitle">Optimizes one primary objective while bounding all others with upper-limit constraints</div>
+        </div>
+        <div class="complexity-badge badge-low">Complexity: Low–Med</div>
+      </div>
+
+      <div class="content-grid wide-left">
+        <div>
+          <div class="full-card" style="margin-bottom:0.8rem">
+            <div class="card-title teal">Core Idea</div>
+            <p>Select one objective as primary and convert all remaining objectives into inequality constraints bounded by ε values. By parametrically varying the ε vector, different Pareto-optimal solutions are generated. Unlike WSM, ε-constraint can recover solutions in non-convex regions of the Pareto front.</p>
+          </div>
+          <div class="formula">
+            <span class="eq">minimize f₁(x)</span>
+            <span class="small">subject to: fᵢ(x) ≤ εᵢ   for i = 2, 3, …, k</span>
+          </div>
+          <div class="card">
+            <div class="card-title teal">Algorithm Steps</div>
+            <ol class="step-list">
+              <li><span class="step-num">1</span>Identify the primary objective to minimize (e.g., f₁)</li>
+              <li><span class="step-num">2</span>Set ε bounds for all other objectives (e.g., via individual optima)</li>
+              <li><span class="step-num">3</span>Solve the constrained problem with an NLP/IP solver</li>
+              <li><span class="step-num">4</span>Tighten ε values systematically across a grid</li>
+              <li><span class="step-num">5</span>Collect feasible solutions → Pareto set approximation</li>
+            </ol>
+          </div>
+        </div>
+        <div>
+          <div class="card" style="margin-bottom:0.8rem">
+            <div class="card-title amber">Key Parameters</div>
+            <div style="font-size:13px; color:var(--text-dim);">
+              <div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--border)"><span>ε grid density</span><span class="tag tag-amber">Controls coverage</span></div>
+              <div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--border)"><span>Primary objective choice</span><span class="tag tag-teal">Any fᵢ</span></div>
+              <div style="display:flex;justify-content:space-between;padding:4px 0"><span>Feasibility tolerance</span><span class="tag tag-amber">Solver-dependent</span></div>
+            </div>
+          </div>
+          <div class="card" style="margin-bottom:0.8rem">
+            <div class="card-title green">Pros</div>
+            <ul class="pro-con-list pro-list">
+              <li><span class="icon">✓</span>Handles non-convex Pareto fronts</li>
+              <li><span class="icon">✓</span>Guaranteed Pareto-optimal solutions</li>
+              <li><span class="icon">✓</span>Uses exact solvers → high quality</li>
+              <li><span class="icon">✓</span>No weight normalization needed</li>
+            </ul>
+          </div>
+          <div class="card">
+            <div class="card-title coral">Cons</div>
+            <ul class="pro-con-list con-list">
+              <li><span class="icon">✗</span>Many sequential optimization runs</li>
+              <li><span class="icon">✗</span>May yield infeasible sub-problems</li>
+              <li><span class="icon">✗</span>Grid coverage does not guarantee uniform Pareto spacing</li>
+              <li><span class="icon">✗</span>Scales poorly with many objectives</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title blue">Use Case Suitability</div>
+        <div class="use-cases">
+          <div class="uc-chip eng"><div class="dot"></div>Bi-objective engineering design</div>
+          <div class="uc-chip fin"><div class="dot"></div>Budget-constrained financial planning</div>
+          <div class="uc-chip ops"><div class="dot"></div>Scheduling with deadline constraints</div>
+          <div class="uc-chip sci"><div class="dot"></div>Non-convex Pareto problems</div>
+          <div class="uc-chip eng"><div class="dot"></div>Water distribution networks</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════════ SLIDE 3: NSGA-II -->
+    <div class="slide" id="slide-3">
+      <div class="slide-header">
+        <div class="slide-num">03 / 10</div>
+        <div class="slide-title-block">
+          <div class="slide-category">Evolutionary · Pareto-based</div>
+          <div class="slide-title">NSGA-II</div>
+          <div class="slide-subtitle">Non-dominated Sorting Genetic Algorithm II — the industry standard for multi-objective EAs</div>
+        </div>
+        <div class="complexity-badge badge-med">Complexity: O(MN²)</div>
+      </div>
+
+      <div class="content-grid">
+        <div>
+          <div class="card" style="margin-bottom:0.8rem">
+            <div class="card-title teal">Core Mechanism</div>
+            <p style="margin-bottom:0.6rem">NSGA-II (Deb et al., 2002) uses two key operators to evolve a population toward the Pareto front: <strong>fast non-dominated sorting</strong> assigns fronts F₁, F₂, …, and <strong>crowding distance</strong> maintains diversity within each front.</p>
+          </div>
+          <div class="algo-box">
+<span class="kw">NSGA-II</span>(population P, gens G):<br>
+  Q ← <span class="kw">generate_offspring</span>(P)<br>
+  R ← P ∪ Q  <span class="comment">// combined population</span><br>
+  F ← <span class="kw">fast_nondominated_sort</span>(R)<br>
+  P' ← ∅<br>
+  <span class="kw">for</span> each front Fᵢ <span class="kw">in</span> F:<br>
+    <span class="kw">if</span> |P'| + |Fᵢ| ≤ <span class="var">N</span>:<br>
+      P' ← P' ∪ Fᵢ<br>
+    <span class="kw">else</span>:<br>
+      sort Fᵢ by <span class="var">crowding_dist</span> ↓<br>
+      fill P' to size <span class="var">N</span><br>
+  <span class="kw">return</span> P'
+          </div>
+          <div class="card">
+            <div class="card-title amber">Key Parameters</div>
+            <div style="font-size:13px;color:var(--text-dim)">
+              <div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid var(--border)"><span>Population size N</span><span class="tag tag-amber">100–500 typical</span></div>
+              <div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid var(--border)"><span>Crossover rate</span><span class="tag tag-teal">0.7–0.9</span></div>
+              <div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid var(--border)"><span>Mutation rate</span><span class="tag tag-amber">1/n</span></div>
+              <div style="display:flex;justify-content:space-between;padding:5px 0"><span>Generations</span><span class="tag tag-teal">200–1000</span></div>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="card" style="margin-bottom:0.8rem">
+            <div class="card-title teal">Crowding Distance</div>
+            <p>For each solution, the crowding distance estimates the perimeter of the bounding cuboid formed by its nearest neighbors in objective space. Higher distance → more isolated → preferred during selection, ensuring a spread-out Pareto front approximation.</p>
+          </div>
+          <div class="card" style="margin-bottom:0.8rem">
+            <div class="card-title green">Pros</div>
+            <ul class="pro-con-list pro-list">
+              <li><span class="icon">✓</span>Well-distributed Pareto front approximation</li>
+              <li><span class="icon">✓</span>No additional parameters beyond standard GA</li>
+              <li><span class="icon">✓</span>Handles continuous, discrete, mixed variables</li>
+              <li><span class="icon">✓</span>Elitism preserves best solutions found</li>
+              <li><span class="icon">✓</span>Mature, extensively validated algorithm</li>
+            </ul>
+          </div>
+          <div class="card">
+            <div class="card-title coral">Cons</div>
+            <ul class="pro-con-list con-list">
+              <li><span class="icon">✗</span>Crowding distance degrades in 4+ objectives</li>
+              <li><span class="icon">✗</span>O(MN²) sorting cost per generation</li>
+              <li><span class="icon">✗</span>Requires many function evaluations</li>
+              <li><span class="icon">✗</span>Binary tournament may lose diversity</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:0.8rem">
+        <div class="card-title blue">Use Case Suitability</div>
+        <div class="use-cases">
+          <div class="uc-chip eng"><div class="dot"></div>Aerospace design (weight vs. drag vs. cost)</div>
+          <div class="uc-chip sci"><div class="dot"></div>Benchmark DTLZ / ZDT test suites</div>
+          <div class="uc-chip ml"><div class="dot"></div>Neural architecture search</div>
+          <div class="uc-chip ops"><div class="dot"></div>Job-shop scheduling</div>
+          <div class="uc-chip eng"><div class="dot"></div>Water quality management</div>
+          <div class="uc-chip fin"><div class="dot"></div>Multi-period portfolio selection</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════════ SLIDE 4: MOEA/D -->
+    <div class="slide" id="slide-4">
+      <div class="slide-header">
+        <div class="slide-num">04 / 10</div>
+        <div class="slide-title-block">
+          <div class="slide-category">Evolutionary · Decomposition-based</div>
+          <div class="slide-title">MOEA/D</div>
+          <div class="slide-subtitle">Multi-objective Evolutionary Algorithm based on Decomposition — decomposes MOO into scalar subproblems</div>
+        </div>
+        <div class="complexity-badge badge-med">Complexity: O(T·N)</div>
+      </div>
+
+      <div class="full-card" style="margin-bottom:0.8rem">
+        <div class="card-title teal">Core Idea</div>
+        <p>MOEA/D (Zhang & Li, 2007) decomposes the MOO problem into N scalar subproblems using a set of evenly spread weight vectors. Each subproblem is optimized simultaneously, sharing information only with its T nearest neighbors. Decomposition functions include Weighted Sum (WS), Tchebycheff (TCH), or PBI (Penalty-Based Boundary Intersection).</p>
+      </div>
+
+      <div class="content-grid">
+        <div>
+          <div class="formula" style="margin-bottom:0.8rem">
+            <span class="eq">Tchebycheff: gᵗᶜʰ(x|λ,z*) = max₁≤ᵢ≤ₘ {λᵢ|fᵢ(x) − zᵢ*|}</span>
+            <span class="small">PBI: g(x|λ,z*) = d₁ + θ·d₂  where d₁,d₂ are projection distances</span>
+          </div>
+          <div class="algo-box">
+<span class="kw">MOEA/D</span>(N subproblems, T neighbors):<br>
+  Init weight vectors λ¹,…,λᴺ uniformly<br>
+  B(i) ← T nearest neighbors of λⁱ<br>
+  Init population x¹,…,xᴺ randomly<br>
+  <span class="kw">repeat until</span> termination:<br>
+    <span class="kw">for</span> i = <span class="num">1</span> to N:<br>
+      select parents from B(i)<br>
+      y ← crossover + mutate<br>
+      update <span class="var">ideal point</span> z*<br>
+      update neighbors in B(i) if improved<br>
+  <span class="kw">return</span> population
+          </div>
+        </div>
+        <div>
+          <div class="card" style="margin-bottom:0.8rem">
+            <div class="card-title amber">Performance Metrics</div>
+            <div class="rating-row"><span class="rating-label">Scalability (objectives)</span><div class="rating-bar"><div class="rating-fill" style="width:80%;background:var(--teal)"></div></div><span class="rating-val">8/10</span></div>
+            <div class="rating-row"><span class="rating-label">Convergence speed</span><div class="rating-bar"><div class="rating-fill" style="width:85%;background:var(--teal)"></div></div><span class="rating-val">8.5/10</span></div>
+            <div class="rating-row"><span class="rating-label">Diversity of front</span><div class="rating-bar"><div class="rating-fill" style="width:70%;background:var(--amber)"></div></div><span class="rating-val">7/10</span></div>
+            <div class="rating-row"><span class="rating-label">Constraint handling</span><div class="rating-bar"><div class="rating-fill" style="width:75%;background:var(--amber)"></div></div><span class="rating-val">7.5/10</span></div>
+            <div class="rating-row"><span class="rating-label">Efficiency (FEs)</span><div class="rating-bar"><div class="rating-fill" style="width:90%;background:var(--green)"></div></div><span class="rating-val">9/10</span></div>
+          </div>
+          <div class="card" style="margin-bottom:0.8rem">
+            <div class="card-title green">Pros</div>
+            <ul class="pro-con-list pro-list">
+              <li><span class="icon">✓</span>Excellent for many-objective problems (5+ objectives)</li>
+              <li><span class="icon">✓</span>Very efficient — no expensive global selection</li>
+              <li><span class="icon">✓</span>Flexible decomposition function choice</li>
+              <li><span class="icon">✓</span>Strong convergence guarantees per subproblem</li>
+            </ul>
+          </div>
+          <div class="card">
+            <div class="card-title coral">Cons</div>
+            <ul class="pro-con-list con-list">
+              <li><span class="icon">✗</span>Weight vector design is non-trivial for many objectives</li>
+              <li><span class="icon">✗</span>Irregular Pareto front shapes are challenging</li>
+              <li><span class="icon">✗</span>Neighbor size T is sensitive</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <div class="card" style="margin-top:0.5rem">
+        <div class="card-title blue">Use Case Suitability</div>
+        <div class="use-cases">
+          <div class="uc-chip eng"><div class="dot"></div>Many-objective engineering (5–15 objectives)</div>
+          <div class="uc-chip ml"><div class="dot"></div>Multi-task learning optimization</div>
+          <div class="uc-chip ops"><div class="dot"></div>Large-scale combinatorial scheduling</div>
+          <div class="uc-chip sci"><div class="dot"></div>DTLZ benchmark evaluation</div>
+          <div class="uc-chip eng"><div class="dot"></div>Antenna design with many specs</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════════ SLIDE 5: SPEA2 -->
+    <div class="slide" id="slide-5">
+      <div class="slide-header">
+        <div class="slide-num">05 / 10</div>
+        <div class="slide-title-block">
+          <div class="slide-category">Evolutionary · Archive-based</div>
+          <div class="slide-title">SPEA2</div>
+          <div class="slide-subtitle">Strength Pareto Evolutionary Algorithm 2 — archive-based MOO with fine-grained fitness</div>
+        </div>
+        <div class="complexity-badge badge-med">Complexity: O(N² log N)</div>
+      </div>
+
+      <div class="content-grid">
+        <div>
+          <div class="card" style="margin-bottom:0.8rem">
+            <div class="card-title teal">Core Mechanism</div>
+            <p>SPEA2 (Zitzler et al., 2001) maintains an external <strong>archive</strong> of non-dominated solutions. Its fitness assignment combines a <strong>strength value</strong> (how many solutions a given solution dominates) and a <strong>raw fitness</strong> derived from how many archive solutions dominate it. Density estimation via k-th nearest neighbor distance refines selection.</p>
+          </div>
+          <div class="algo-box">
+<span class="kw">SPEA2</span>(P, archive Ā, size N̄):<br>
+  <span class="kw">for</span> each i in P ∪ Ā:<br>
+    S(i) ← |{j : i ≺ j}|  <span class="comment">// strength</span><br>
+    R(i) ← Σⱼ≺ᵢ S(j)      <span class="comment">// raw fitness</span><br>
+    D(i) ← <span class="num">1</span>/(σᵢᵏ + <span class="num">2</span>)    <span class="comment">// kNN density</span><br>
+    F(i) ← R(i) + D(i)<br>
+  Ā' ← non-dominated in P ∪ Ā<br>
+  <span class="kw">if</span> |Ā'| > N̄: truncate by density<br>
+  <span class="kw">if</span> |Ā'| < N̄: fill with dominated<br>
+  <span class="kw">return</span> Ā', new offspring
+          </div>
+        </div>
+        <div>
+          <div class="card" style="margin-bottom:0.8rem">
+            <div class="card-title amber">SPEA2 vs NSGA-II</div>
+            <div style="font-size:12.5px;color:var(--text-dim)">
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px;font-size:11px;color:var(--text-faint)"><span>Feature</span><span style="display:grid;grid-template-columns:1fr 1fr;gap:4px"><span>SPEA2</span><span>NSGA-II</span></span></div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:5px 0;border-bottom:1px solid var(--border)"><span>Archive</span><span style="display:grid;grid-template-columns:1fr 1fr;gap:4px"><span class="tag tag-teal">External</span><span class="tag tag-amber">Population only</span></span></div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:5px 0;border-bottom:1px solid var(--border)"><span>Density</span><span style="display:grid;grid-template-columns:1fr 1fr;gap:4px"><span class="tag tag-teal">kNN-based</span><span class="tag tag-amber">Crowding dist</span></span></div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:5px 0"><span>Fitness</span><span style="display:grid;grid-template-columns:1fr 1fr;gap:4px"><span class="tag tag-teal">Strength+density</span><span class="tag tag-amber">Rank+crowding</span></span></div>
+            </div>
+          </div>
+          <div class="card" style="margin-bottom:0.8rem">
+            <div class="card-title green">Pros</div>
+            <ul class="pro-con-list pro-list">
+              <li><span class="icon">✓</span>Fine-grained fitness avoids ties in selection</li>
+              <li><span class="icon">✓</span>Archive preserves best Pareto solutions across runs</li>
+              <li><span class="icon">✓</span>kNN density gives better diversity control</li>
+              <li><span class="icon">✓</span>Elitist with truncation operator for fixed archive size</li>
+            </ul>
+          </div>
+          <div class="card">
+            <div class="card-title coral">Cons</div>
+            <ul class="pro-con-list con-list">
+              <li><span class="icon">✗</span>Higher computational cost (O(N² log N) per gen)</span></li>
+              <li><span class="icon">✗</span>Archive size N̄ is a sensitive parameter</li>
+              <li><span class="icon">✗</span>Scales poorly in high-dimensional objective space</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:0.8rem">
+        <div class="card-title blue">Use Case Suitability</div>
+        <div class="use-cases">
+          <div class="uc-chip eng"><div class="dot"></div>Robot path planning (speed vs. safety)</div>
+          <div class="uc-chip sci"><div class="dot"></div>Bi/tri-objective benchmark problems</div>
+          <div class="uc-chip ops"><div class="dot"></div>Network routing optimization</div>
+          <div class="uc-chip fin"><div class="dot"></div>Asset allocation with constraints</div>
+          <div class="uc-chip eng"><div class="dot"></div>Vehicle crashworthiness design</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════════ SLIDE 6: MOPSO -->
+    <div class="slide" id="slide-6">
+      <div class="slide-header">
+        <div class="slide-num">06 / 10</div>
+        <div class="slide-title-block">
+          <div class="slide-category">Swarm Intelligence · Pareto-based</div>
+          <div class="slide-title">MOPSO</div>
+          <div class="slide-subtitle">Multi-Objective Particle Swarm Optimization — extends PSO with Pareto archive and crowding leader selection</div>
+        </div>
+        <div class="complexity-badge badge-med">Complexity: O(N·T·M)</div>
+      </div>
+
+      <div class="content-grid">
+        <div>
+          <div class="card" style="margin-bottom:0.8rem">
+            <div class="card-title teal">Velocity & Position Update</div>
+            <div class="formula" style="font-size:11.5px; margin-bottom:0">
+              <span class="eq">v(t+1) = w·v(t) + c₁·r₁·(pBest − x) + c₂·r₂·(gBest − x)</span>
+              <span class="small">x(t+1) = x(t) + v(t+1)  ·  gBest selected from Pareto archive by roulette on crowding</span>
+            </div>
+          </div>
+          <div class="card" style="margin-bottom:0.8rem">
+            <div class="card-title teal">How MOPSO Extends Standard PSO</div>
+            <ol class="step-list">
+              <li><span class="step-num">1</span>Maintain an external archive of non-dominated solutions</li>
+              <li><span class="step-num">2</span>Select global best (gBest) from archive using crowding-distance roulette</li>
+              <li><span class="step-num">3</span>Each particle keeps its own personal best (pBest) in objective space</li>
+              <li><span class="step-num">4</span>After update, add new non-dominated positions to archive</li>
+              <li><span class="step-num">5</span>Prune archive if full using crowding-distance truncation</li>
+            </ol>
+          </div>
+          <div class="card">
+            <div class="card-title amber">Parameters</div>
+            <div style="font-size:13px;color:var(--text-dim)">
+              <div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--border)"><span>Inertia w</span><span class="tag tag-amber">0.4–0.9 (adaptive)</span></div>
+              <div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--border)"><span>Cognitive c₁ / Social c₂</span><span class="tag tag-teal">1.5–2.0 each</span></div>
+              <div style="display:flex;justify-content:space-between;padding:4px 0"><span>Archive size</span><span class="tag tag-amber">Same as swarm N</span></div>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="card" style="margin-bottom:0.8rem">
+            <div class="card-title amber">Strengths vs EA approaches</div>
+            <p>PSO-based MOO methods typically converge faster than GAs for continuous problems because velocity memory encodes historical gradient information. MOPSO is particularly efficient when function evaluations are cheap and the search space is smooth and continuous.</p>
+          </div>
+          <div class="card" style="margin-bottom:0.8rem">
+            <div class="card-title green">Pros</div>
+            <ul class="pro-con-list pro-list">
+              <li><span class="icon">✓</span>Fast convergence on continuous search spaces</li>
+              <li><span class="icon">✓</span>Few parameters relative to GA-based methods</li>
+              <li><span class="icon">✓</span>Good exploitation of smooth Pareto fronts</li>
+              <li><span class="icon">✓</span>Parallelizable across particles</li>
+            </ul>
+          </div>
+          <div class="card">
+            <div class="card-title coral">Cons</div>
+            <ul class="pro-con-list con-list">
+              <li><span class="icon">✗</span>Poor performance on discrete/combinatorial problems</li>
+              <li><span class="icon">✗</span>Premature convergence without velocity damping</li>
+              <li><span class="icon">✗</span>Archive management strategy affects diversity significantly</li>
+              <li><span class="icon">✗</span>Less robust than NSGA-II on multimodal fronts</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:0.8rem">
+        <div class="card-title blue">Use Case Suitability</div>
+        <div class="use-cases">
+          <div class="uc-chip eng"><div class="dot"></div>Continuous parameter optimization (motors, actuators)</div>
+          <div class="uc-chip ml"><div class="dot"></div>Hyperparameter tuning (continuous spaces)</div>
+          <div class="uc-chip sci"><div class="dot"></div>Electromagnetic design</div>
+          <div class="uc-chip ops"><div class="dot"></div>Economic dispatch in power systems</div>
+          <div class="uc-chip fin"><div class="dot"></div>Continuous portfolio rebalancing</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════════ SLIDE 7: Pareto SA -->
+    <div class="slide" id="slide-7">
+      <div class="slide-header">
+        <div class="slide-num">07 / 10</div>
+        <div class="slide-title-block">
+          <div class="slide-category">Metaheuristic · Single-trajectory</div>
+          <div class="slide-title">Pareto Simulated Annealing</div>
+          <div class="slide-subtitle">Extends classic SA to multi-objective via Pareto dominance for move acceptance</div>
+        </div>
+        <div class="complexity-badge badge-med">Complexity: O(T·k)</div>
+      </div>
+
+      <div class="content-grid">
+        <div>
+          <div class="card" style="margin-bottom:0.8rem">
+            <div class="card-title teal">Core Idea</div>
+            <p>Pareto SA maintains a set of non-dominated solutions (Pareto archive) rather than a single current solution. A neighbor solution is accepted if it dominates the current solution, or with a temperature-dependent probability if it is non-dominated or dominated — mimicking the annealing acceptance criterion across multiple objectives.</p>
+          </div>
+          <div class="algo-box">
+<span class="kw">PSA</span>(initial x, T₀, cooling α):<br>
+  Archive ← {x}<br>
+  <span class="kw">while</span> T > T_min:<br>
+    x' ← <span class="kw">perturb</span>(x)<br>
+    <span class="kw">if</span> x' dominates x:  accept x'<br>
+    <span class="kw">elif</span> non-dominated:  accept with prob <span class="var">p(T)</span><br>
+    <span class="kw">else</span>: accept with prob exp(-ΔF/T)<br>
+    update Archive with x'<br>
+    T ← α · T<br>
+  <span class="kw">return</span> Archive
+          </div>
+          <div class="card">
+            <div class="card-title amber">Cooling Schedules</div>
+            <div style="font-size:13px;color:var(--text-dim)">
+              <div style="padding:4px 0;border-bottom:1px solid var(--border)"><strong>Geometric:</strong> T = T₀ · αᵏ (α ≈ 0.95)</div>
+              <div style="padding:4px 0;border-bottom:1px solid var(--border)"><strong>Logarithmic:</strong> T = T₀ / log(1+k)</div>
+              <div style="padding:4px 0"><strong>Adaptive:</strong> adjust α based on acceptance rate</div>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="card" style="margin-bottom:0.8rem">
+            <div class="card-title amber">When to Use PSA over Population EAs</div>
+            <p>PSA shines when the objective function is expensive but noisy, memory is constrained (single agent), or the problem has a highly irregular search landscape where population diversity could cause premature stagnation. It is also effective for combinatorial problems (e.g., TSP variants).</p>
+          </div>
+          <div class="card" style="margin-bottom:0.8rem">
+            <div class="card-title green">Pros</div>
+            <ul class="pro-con-list pro-list">
+              <li><span class="icon">✓</span>Escapes local optima via temperature-based acceptance</li>
+              <li><span class="icon">✓</span>Single solution trajectory → low memory usage</li>
+              <li><span class="icon">✓</span>Easy to adapt to combinatorial problems</li>
+              <li><span class="icon">✓</span>Good for noisy objective landscapes</li>
+            </ul>
+          </div>
+          <div class="card">
+            <div class="card-title coral">Cons</div>
+            <ul class="pro-con-list con-list">
+              <li><span class="icon">✗</span>Slow convergence relative to population-based methods</li>
+              <li><span class="icon">✗</span>Cooling schedule design requires tuning</li>
+              <li><span class="icon">✗</span>Pareto coverage may be sparse without restart strategies</li>
+              <li><span class="icon">✗</span>Sequential by nature; harder to parallelize</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:0.8rem">
+        <div class="card-title blue">Use Case Suitability</div>
+        <div class="use-cases">
+          <div class="uc-chip ops"><div class="dot"></div>Multi-objective TSP variants</div>
+          <div class="uc-chip eng"><div class="dot"></div>Layout / placement optimization (chips, factories)</div>
+          <div class="uc-chip ops"><div class="dot"></div>Vehicle routing (time vs. cost)</div>
+          <div class="uc-chip sci"><div class="dot"></div>Combinatorial biology (protein folding)</div>
+          <div class="uc-chip eng"><div class="dot"></div>Low-memory embedded systems</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════════ SLIDE 8: MOBO -->
+    <div class="slide" id="slide-8">
+      <div class="slide-header">
+        <div class="slide-num">08 / 10</div>
+        <div class="slide-title-block">
+          <div class="slide-category">Surrogate-based · Bayesian</div>
+          <div class="slide-title">Multi-Objective Bayesian Optimization</div>
+          <div class="slide-subtitle">MOBO uses Gaussian Process surrogates and Pareto-aware acquisition to minimize expensive evaluations</div>
+        </div>
+        <div class="complexity-badge badge-high">Complexity: O(N³) per update</div>
+      </div>
+
+      <div class="full-card" style="margin-bottom:0.8rem">
+        <div class="card-title teal">Core Idea</div>
+        <p>MOBO fits a <strong>Gaussian Process (GP)</strong> surrogate to each objective using observed data. A <strong>multi-objective acquisition function</strong> — typically Expected Hypervolume Improvement (EHVI) — guides selection of the next evaluation point to maximally expand the Pareto front hypervolume, balancing exploration and exploitation at minimal evaluation cost.</p>
+      </div>
+
+      <div class="content-grid">
+        <div>
+          <div class="formula" style="margin-bottom:0.8rem">
+            <span class="eq">EHVI(x) = E[max(0, HV(P ∪ {f(x)}) − HV(P))]</span>
+            <span class="small">P = current Pareto archive · HV = hypervolume indicator · f(x) ∼ GP posterior</span>
+          </div>
+          <div class="algo-box">
+<span class="kw">MOBO</span>(budget B, initial n₀):<br>
+  D ← initial_design(<span class="num">n₀</span>)  <span class="comment">// Latin hypercube</span><br>
+  <span class="kw">for</span> t = <span class="num">1</span> to B − n₀:<br>
+    GPs ← <span class="kw">fit_GP</span>(D) per objective<br>
+    x* ← argmax <span class="var">EHVI</span>(x; GPs, Pareto)<br>
+    y* ← <span class="kw">evaluate</span>(x*)  <span class="comment">// real evaluation</span><br>
+    D ← D ∪ {(x*, y*)}<br>
+    update Pareto front<br>
+  <span class="kw">return</span> Pareto front
+          </div>
+        </div>
+        <div>
+          <div class="card" style="margin-bottom:0.8rem">
+            <div class="card-title amber">Acquisition Functions</div>
+            <div style="font-size:13px;color:var(--text-dim)">
+              <div style="padding:5px 0;border-bottom:1px solid var(--border)"><strong>EHVI</strong> — gold standard, exact but O(2ᵐ) per point</div>
+              <div style="padding:5px 0;border-bottom:1px solid var(--border)"><strong>qEHVI</strong> — batch parallel version (BoTorch)</div>
+              <div style="padding:5px 0;border-bottom:1px solid var(--border)"><strong>MESMO</strong> — Max-value entropy search for MO</div>
+              <div style="padding:5px 0"><strong>ParEGO</strong> — Scalarize randomly, single GP</div>
+            </div>
+          </div>
+          <div class="card" style="margin-bottom:0.8rem">
+            <div class="card-title green">Pros</div>
+            <ul class="pro-con-list pro-list">
+              <li><span class="icon">✓</span>Optimal for expensive black-box functions</li>
+              <li><span class="icon">✓</span>Principled uncertainty quantification</li>
+              <li><span class="icon">✓</span>Minimal evaluations (10s–100s not 1000s)</li>
+              <li><span class="icon">✓</span>Supports batch & asynchronous evaluation</li>
+            </ul>
+          </div>
+          <div class="card">
+            <div class="card-title coral">Cons</div>
+            <ul class="pro-con-list con-list">
+              <li><span class="icon">✗</span>GP scales as O(N³) — slow for large datasets</li>
+              <li><span class="icon">✗</span>EHVI computation is exponential in #objectives</li>
+              <li><span class="icon">✗</span>Assumptions of GP (smoothness, stationarity) may fail</li>
+              <li><span class="icon">✗</span>Harder to apply to discrete/combinatorial spaces</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:0.5rem">
+        <div class="card-title blue">Use Case Suitability</div>
+        <div class="use-cases">
+          <div class="uc-chip ml"><div class="dot"></div>NAS / hyperparameter tuning (expensive training)</div>
+          <div class="uc-chip sci"><div class="dot"></div>Drug discovery (potency vs. toxicity)</div>
+          <div class="uc-chip eng"><div class="dot"></div>CFD simulation-based design</div>
+          <div class="uc-chip sci"><div class="dot"></div>Material science (strength vs. conductivity)</div>
+          <div class="uc-chip ops"><div class="dot"></div>A/B testing with multiple KPIs</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════════ SLIDE 9: Lexicographic -->
+    <div class="slide" id="slide-9">
+      <div class="slide-header">
+        <div class="slide-num">09 / 10</div>
+        <div class="slide-title-block">
+          <div class="slide-category">Classical · Priority-based</div>
+          <div class="slide-title">Lexicographic Method</div>
+          <div class="slide-subtitle">Optimizes objectives in strict priority order — primary objective first, secondary within that constraint</div>
+        </div>
+        <div class="complexity-badge badge-low">Complexity: Low (k sequential solves)</div>
+      </div>
+
+      <div class="content-grid wide-left">
+        <div>
+          <div class="full-card" style="margin-bottom:0.8rem">
+            <div class="card-title teal">Core Idea</div>
+            <p>The Lexicographic Method establishes a strict priority ordering over objectives f₁ ≻ f₂ ≻ … ≻ fₖ. First, f₁ is optimized without considering other objectives. The optimal value f₁* is then fixed as a constraint, and f₂ is optimized, and so on. At each stage, earlier optima are preserved as tight equality (or inequality with tolerance δ) constraints.</p>
+          </div>
+          <div class="algo-box">
+<span class="kw">Lexicographic</span>(f₁ ≻ f₂ ≻ … ≻ fₖ):<br>
+  x* ← <span class="kw">optimize</span>(f₁, x ∈ Ω)<br>
+  f₁* ← f₁(x*)<br>
+  <span class="kw">for</span> i = <span class="num">2</span> to k:<br>
+    Ωᵢ ← Ωᵢ₋₁ ∩ {x : fᵢ₋₁(x) ≤ fᵢ₋₁* + δ}<br>
+    x* ← <span class="kw">optimize</span>(fᵢ, x ∈ Ωᵢ)<br>
+    fᵢ* ← fᵢ(x*)<br>
+  <span class="kw">return</span> x*  <span class="comment">// single lexicographic solution</span>
+          </div>
+          <div class="card">
+            <div class="card-title teal">How Steps Unfold</div>
+            <ol class="step-list">
+              <li><span class="step-num">1</span>Define a strict priority ranking of all k objectives</li>
+              <li><span class="step-num">2</span>Solve: minimize f₁(x) over feasible region Ω</li>
+              <li><span class="step-num">3</span>Add constraint f₁(x) ≤ f₁* + δ (tolerance δ ≥ 0)</li>
+              <li><span class="step-num">4</span>Solve: minimize f₂(x) over updated feasible region</li>
+              <li><span class="step-num">5</span>Repeat until all objectives exhausted → unique solution</li>
+            </ol>
+          </div>
+        </div>
+        <div>
+          <div class="card" style="margin-bottom:0.8rem">
+            <div class="card-title amber">Tolerance δ Impact</div>
+            <p style="font-size:12.5px;margin-bottom:0.5rem">δ = 0 yields the strictest prioritization; higher δ allows more flexibility for lower-priority objectives. Choosing δ > 0 can significantly improve secondary objectives with minimal sacrifice to the primary.</p>
+          </div>
+          <div class="card" style="margin-bottom:0.8rem">
+            <div class="card-title green">Pros</div>
+            <ul class="pro-con-list pro-list">
+              <li><span class="icon">✓</span>Yields a single, unambiguous solution</li>
+              <li><span class="icon">✓</span>Directly encodes hierarchical preferences</li>
+              <li><span class="icon">✓</span>Conceptually simple and transparent</li>
+              <li><span class="icon">✓</span>Works with any single-objective solver</li>
+              <li><span class="icon">✓</span>Strong guarantee on top-priority objective</li>
+            </ul>
+          </div>
+          <div class="card">
+            <div class="card-title coral">Cons</div>
+            <ul class="pro-con-list con-list">
+              <li><span class="icon">✗</span>Does not explore trade-offs (no Pareto front)</li>
+              <li><span class="icon">✗</span>Lower-ranked objectives may be completely ignored</li>
+              <li><span class="icon">✗</span>Priority ordering requires strong a priori knowledge</li>
+              <li><span class="icon">✗</span>Infeasibility cascades if primary constraints are too tight</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:0.5rem">
+        <div class="card-title blue">Use Case Suitability</div>
+        <div class="use-cases">
+          <div class="uc-chip eng"><div class="dot"></div>Safety-critical systems (safety first, then performance)</div>
+          <div class="uc-chip ops"><div class="dot"></div>Military logistics (mission success over cost)</div>
+          <div class="uc-chip fin"><div class="dot"></div>Regulatory compliance optimization</div>
+          <div class="uc-chip sci"><div class="dot"></div>Medical device approval (efficacy before side effects)</div>
+          <div class="uc-chip ops"><div class="dot"></div>Airline scheduling (on-time first, fuel second)</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════════ SLIDE 10: Goal Programming -->
+    <div class="slide" id="slide-10">
+      <div class="slide-header">
+        <div class="slide-num">10 / 10</div>
+        <div class="slide-title-block">
+          <div class="slide-category">Mathematical Programming · Decision-theoretic</div>
+          <div class="slide-title">Goal Programming</div>
+          <div class="slide-subtitle">Minimizes deviations from predefined aspirational target levels across all objectives</div>
+        </div>
+        <div class="complexity-badge badge-low">Complexity: Low (single LP/NLP)</div>
+      </div>
+
+      <div class="content-grid">
+        <div>
+          <div class="card" style="margin-bottom:0.8rem">
+            <div class="card-title teal">Core Idea</div>
+            <p>Goal Programming (GP), introduced by Charnes & Cooper (1961), converts each objective into a <strong>goal</strong> with a target value gᵢ. Positive deviation variables dᵢ⁺ (overachievement) and negative deviation variables dᵢ⁻ (underachievement) are introduced. The objective is to minimize a weighted combination of these deviations.</p>
+          </div>
+          <div class="formula" style="margin-bottom:0.8rem">
+            <span class="eq">minimize Σᵢ (wᵢ⁻ · dᵢ⁻ + wᵢ⁺ · dᵢ⁺)</span>
+            <span class="small">s.t. fᵢ(x) − dᵢ⁺ + dᵢ⁻ = gᵢ  for all i · dᵢ⁺, dᵢ⁻ ≥ 0 · x ∈ Ω</span>
+          </div>
+          <div class="card">
+            <div class="card-title amber">Variants of Goal Programming</div>
+            <div style="font-size:13px;color:var(--text-dim)">
+              <div style="padding:5px 0;border-bottom:1px solid var(--border)"><strong>Weighted GP:</strong> minimize Σ wᵢ(dᵢ⁻ + dᵢ⁺) — simultaneous</div>
+              <div style="padding:5px 0;border-bottom:1px solid var(--border)"><strong>Lexicographic GP:</strong> minimize deviations in priority order</div>
+              <div style="padding:5px 0;border-bottom:1px solid var(--border)"><strong>Chebyshev GP:</strong> minimize max weighted deviation</div>
+              <div style="padding:5px 0"><strong>Fuzzy GP:</strong> goals have membership functions (soft targets)</div>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="card" style="margin-bottom:0.8rem">
+            <div class="card-title amber">Goal Programming vs Other Methods</div>
+            <div class="rating-row"><span class="rating-label">Ease of setup</span><div class="rating-bar"><div class="rating-fill" style="width:90%;background:var(--green)"></div></div><span class="rating-val">9/10</span></div>
+            <div class="rating-row"><span class="rating-label">Pareto front coverage</span><div class="rating-bar"><div class="rating-fill" style="width:20%;background:var(--coral)"></div></div><span class="rating-val">2/10</span></div>
+            <div class="rating-row"><span class="rating-label">DM preference encoding</span><div class="rating-bar"><div class="rating-fill" style="width:95%;background:var(--green)"></div></div><span class="rating-val">9.5/10</span></div>
+            <div class="rating-row"><span class="rating-label">Scalability (objectives)</span><div class="rating-bar"><div class="rating-fill" style="width:85%;background:var(--teal)"></div></div><span class="rating-val">8.5/10</span></div>
+            <div class="rating-row"><span class="rating-label">Solver requirements</span><div class="rating-bar"><div class="rating-fill" style="width:95%;background:var(--green)"></div></div><span class="rating-val">LP only</span></div>
+          </div>
+          <div class="card" style="margin-bottom:0.8rem">
+            <div class="card-title green">Pros</div>
+            <ul class="pro-con-list pro-list">
+              <li><span class="icon">✓</span>Intuitive: decision-makers set concrete targets</li>
+              <li><span class="icon">✓</span>Reduces to a single LP/NLP — global optimum</li>
+              <li><span class="icon">✓</span>Handles many objectives without scalability issues</li>
+              <li><span class="icon">✓</span>Supports mixed over/under-achievement penalties</li>
+            </ul>
+          </div>
+          <div class="card">
+            <div class="card-title coral">Cons</div>
+            <ul class="pro-con-list con-list">
+              <li><span class="icon">✗</span>Goal and weight selection heavily influences results</li>
+              <li><span class="icon">✗</span>Does not produce a Pareto front — single solution</li>
+              <li><span class="icon">✗</span>Non-achievement of all goals is not flagged clearly</li>
+              <li><span class="icon">✗</span>Incommensurable deviations require normalization</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:0.5rem">
+        <div class="card-title blue">Use Case Suitability</div>
+        <div class="use-cases">
+          <div class="uc-chip ops"><div class="dot"></div>Resource allocation in organizations (HR, budget)</div>
+          <div class="uc-chip fin"><div class="dot"></div>Bank loan portfolio management</div>
+          <div class="uc-chip ops"><div class="dot"></div>Production planning with multiple KPIs</div>
+          <div class="uc-chip eng"><div class="dot"></div>Environmental compliance (emissions targets)</div>
+          <div class="uc-chip fin"><div class="dot"></div>Government policy planning</div>
+          <div class="uc-chip ops"><div class="dot"></div>Hospital resource scheduling</div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- end slide-wrapper -->
+
+  <!-- Nav bar -->
+  <div class="navbar">
+    <button class="nav-btn" id="prevBtn" onclick="navigate(-1)" disabled>← Prev</button>
+    <div class="nav-dots" id="navDots"></div>
+    <button class="nav-btn" id="nextBtn" onclick="navigate(1)">Next →</button>
+    <span class="key-hint"><kbd>←</kbd><kbd>→</kbd> keys</span>
+  </div>
+</div>
+
+<script>
+  const totalSlides = 11;
+  let current = 0;
+
+  const dots = document.getElementById('navDots');
+  for (let i = 0; i < totalSlides; i++) {
+    const d = document.createElement('div');
+    d.className = 'nav-dot' + (i === 0 ? ' active' : '');
+    d.onclick = () => goTo(i);
+    dots.appendChild(d);
+  }
+
+  function goTo(n) {
+    document.getElementById('slide-' + current).classList.remove('active');
+    document.getElementById('slide-' + current).scrollTop = 0;
+    current = Math.max(0, Math.min(n, totalSlides - 1));
+    document.getElementById('slide-' + current).classList.add('active');
+    document.getElementById('slideNum').textContent = current + 1;
+    document.getElementById('progressFill').style.width = ((current + 1) / totalSlides * 100) + '%';
+    document.getElementById('prevBtn').disabled = current === 0;
+    document.getElementById('nextBtn').disabled = current === totalSlides - 1;
+    document.querySelectorAll('.nav-dot').forEach((d, i) => {
+      d.classList.toggle('active', i === current);
+    });
+  }
+
+  function navigate(dir) { goTo(current + dir); }
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') navigate(1);
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') navigate(-1);
+  });
+</script>
+</body>
+</html>
